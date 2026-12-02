@@ -1,0 +1,16 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { formatNpr } from "@/lib/product";
+
+function ThankYouContent() {
+  const params = useSearchParams();
+  const qty = params.get("quantity") || "1";
+  const total = Number(params.get("total")) || 0;
+  return <main className="grid min-h-screen place-items-center bg-cream p-6"><section className="max-w-xl overflow-hidden rounded-3xl bg-white text-center shadow-xl shadow-stone-200/60"><div className="bg-ink px-8 py-3"><Image src="/brand/maly-guitar-site-logo.png" alt="Maly Guitar Shop" width={465} height={425} priority className="mx-auto h-auto w-36 mix-blend-screen brightness-[2.6] contrast-125 saturate-150" /></div><div className="p-8 sm:p-12"><div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-green-100 text-3xl text-green-700">✓</div><p className="label mt-7">Order received</p><h1 className="serif mt-3 text-4xl font-bold">Thank you for your order!</h1><p className="mt-4 leading-7 text-stone-600">Our sales representative will call you soon to confirm your order.</p><div className="mt-8 rounded-2xl bg-cream p-5 text-left"><div className="flex justify-between border-b border-stone-200 pb-3 text-sm"><span>Order ID</span><b>{params.get("orderId") || "Pending"}</b></div><div className="mt-3 flex justify-between"><span>{params.get("product") || "Guitar"} × {qty}</span><b>{formatNpr(total)}</b></div><div className="mt-3 flex justify-between text-sm text-stone-600"><span>Payment method</span><span>Cash On Delivery</span></div></div><Link className="btn btn-primary mt-8" href="/">Back to Home</Link></div></section></main>;
+}
+
+export default function ThankYouPage() { return <Suspense fallback={<main className="grid min-h-screen place-items-center bg-cream text-cedar">Loading your order…</main>}><ThankYouContent /></Suspense>; }

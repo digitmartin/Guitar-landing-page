@@ -1,0 +1,24 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { FormEvent, Suspense, useMemo, useState } from "react";
+import { deliveryFees, formatNpr, product } from "@/lib/product";
+
+type Zone = keyof typeof deliveryFees;
+
+function CheckoutContent() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const qty = Math.max(1, Number(params.get("quantity")) || 1);
+  const [zone, setZone] = useState<Zone>("inside");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [form, setForm] = useState({ name: "", phone: "", email: "", location: "" });
+  const total = useMemo(() => product.offerPrice * qty + deliveryFees[zone], [qty, zone]);
+  async function submit(event: FormEvent) { event.preventDefault(); setError(""); setLoading(true); try { const res = await fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, quantity: qty, deliveryZone: zone }) }); const body = await res.json(); if (!res.ok) throw new Error(body.error || "We could not submit your order."); const query = new URLSearchParams({ orderId: body.orderId, quantity: String(qty), total: String(body.total), product: product.name }); router.push(`/thank-you?${query}`); } catch (exception) { setError(exception instanceof Error ? exception.message : "Something went wrong. Please try again."); } finally { setLoading(false); } }
+  return <main className="min-h-screen bg-cream px-4 py-8 sm:px-6"><div className="mx-auto max-w-5xl"><div className="flex flex-wrap items-center justify-between gap-4"><Link href="/" className="text-sm font-bold text-cedar">← Back to Maly Guitar Shop</Link><Image src="/brand/maly-guitar-checkout-logo.png" alt="Maly Guitar Shop" width={436} height={379} priority className="w-32 rounded-xl shadow-sm sm:w-40" /></div><div className="mt-6 grid gap-8 lg:grid-cols-[1.2fr_.8fr]"><section className="rounded-3xl bg-white p-6 shadow-sm sm:p-9"><p className="label">Secure order form</p><h1 className="serif mt-2 text-4xl font-bold">Complete your order</h1><p className="mt-3 text-stone-600">We’ll call you shortly to confirm delivery. Pay when your guitar arrives.</p><form className="mt-8 space-y-5" onSubmit={submit}>{[["name", "Full Name", "text", "Your full name"], ["phone", "Phone Number", "tel", "98XXXXXXXX"], ["email", "Email Address", "email", "you@example.com"], ["location", "Exact Location", "text", "Kindly share your exact location"]].map(([key, label, type, placeholder]) => <label key={key} className="block text-sm font-bold">{label}<input required type={type} placeholder={placeholder} value={form[key as keyof typeof form]} onChange={event => setForm({ ...form, [key]: event.target.value })} className="input mt-2 font-normal" /></label>)}<fieldset><legend className="text-sm font-bold">Delivery location</legend><div className="mt-2 grid gap-3 sm:grid-cols-2">{(["inside", "outside"] as Zone[]).map(item => <label key={item} className={`cursor-pointer rounded-xl border p-4 ${zone === item ? "border-cedar bg-orange-50" : "border-stone-200"}`}><input className="mr-2" type="radio" checked={zone === item} onChange={() => setZone(item)} />{item === "inside" ? "Inside Kathmandu Valley" : "Outside Kathmandu Valley"}<span className="mt-1 block text-xs text-stone-500">Delivery {formatNpr(deliveryFees[item])}</span></label>)}</div></fieldset>{error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">{error}</p>}<button disabled={loading} className="btn btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60">{loading ? "Submitting Order..." : "Order Now — Cash on Delivery"}</button></form></section><aside className="h-fit rounded-3xl bg-ink p-6 text-white sm:p-8"><p className="label text-gold">Your order</p><h2 className="serif mt-2 text-2xl font-bold">{product.name}</h2><div className="mt-6 space-y-4 text-sm text-stone-300"><div className="flex justify-between"><span>Offer price</span><b className="text-white">{formatNpr(product.offerPrice)}</b></div><div className="flex justify-between"><span>Quantity</span><b className="text-white">{qty}</b></div><div className="flex justify-between"><span>Delivery</span><b className="text-white">{formatNpr(deliveryFees[zone])}</b></div><div className="flex justify-between border-t border-stone-700 pt-4 text-base"><b>Total</b><b className="text-gold">{formatNpr(total)}</b></div></div><div className="mt-7 rounded-xl bg-white/10 p-4 text-sm text-stone-200">✓ Cash on Delivery<br />✓ Easy order process<br />✓ Customer support</div></aside></div></div></main>;
+}
+
+export default function CheckoutPage() { return <Suspense fallback={<main className="grid min-h-screen place-items-center bg-cream text-cedar">Loading checkout…</main>}><CheckoutContent /></Suspense>; }
