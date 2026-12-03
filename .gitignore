@@ -4,4 +4,7 @@ node_modules/
 .next/
 out/
 *.log
+*.tsbuildinfo
+desktop.ini
+*.lnk
 
