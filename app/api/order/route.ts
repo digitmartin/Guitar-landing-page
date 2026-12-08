@@ -21,7 +21,16 @@ export async function POST(request:Request) {
 
     const order=createOrder(await request.json());
     await saveOrderToSheet(order);
-    await sendOrderEmails(order);
+
+    // The spreadsheet is the source of truth for a COD order. Do not reject an
+    // order that was saved successfully just because the optional receipt email
+    // provider is temporarily unavailable or has invalid credentials.
+    try {
+      await sendOrderEmails(order);
+    } catch (emailError) {
+      console.error(`Order ${order.orderId} was saved, but email delivery failed.`, emailError);
+    }
+
     return NextResponse.json({success:true,orderId:order.orderId,total:order.totalPrice});
   } catch(error) {
     console.error("Order submission failed",error);
